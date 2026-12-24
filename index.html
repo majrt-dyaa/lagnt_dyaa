@@ -38,7 +38,7 @@
   <div class="bar-in">
     <a class="bar-logo" href="#top"><img src="assets/logo.webp" width="640" height="327" alt="مبيت حايل 1448، أول الصفحة"></a>
     <p class="bar-left" data-left></p>
-    <a class="btn btn-sun btn-sm" href="#order" data-order-link data-t="navOrder"></a>
+    <a class="btn btn-sun btn-sm" href="#order" data-order-link data-t="navOrder">اطلب تصميم</a>
   </div>
 </header>
 
@@ -110,11 +110,11 @@
     <canvas class="sparks"></canvas>
   </div>
   <div class="wrap hero-copy">
-    <h1 id="hero-title" data-t="heroTitle"></h1>
-    <p class="hero-sub" data-t="heroSub"></p>
+    <h1 id="hero-title" data-t="heroTitle">لا يروح عليك الوقت</h1>
+    <p class="hero-sub" data-t="heroSub">اطلب تصميم لجنتك الآن</p>
     <div class="hero-act">
-      <a class="btn btn-sun btn-lg" href="#order" data-order-link data-t="heroCta"></a>
-      <p class="hero-dead"><span data-t="heroDeadline"></span><strong data-left></strong></p>
+      <a class="btn btn-sun btn-lg" href="#order" data-order-link data-t="heroCta">ابدأ طلبك</a>
+      <p class="hero-dead"><span data-t="heroDeadline">آخر موعد الأربعاء 21 رجب 1448</span><strong data-left></strong></p>
     </div>
   </div>
 </section>
@@ -160,7 +160,7 @@
     <div class="closed-box" id="closed" role="status" hidden></div>
     <div class="order-grid" id="order-grid">
       <form class="panel" id="form" novalidate autocomplete="off">
-        <div class="prog">
+        <div class="prog" id="prog">
           <p id="prog-text"></p>
           <div class="prog-bar" id="prog-bar" role="progressbar" aria-valuemin="1" aria-labelledby="prog-text"></div>
         </div>
@@ -178,6 +178,7 @@
 </main>
 
 <footer class="foot">
+  <svg class="edge" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path fill="#ffd595" d="M0 91V46C260-6 520 2 800 34s460 26 640-18v75z"/><path fill="#fff" d="M0 91V74c300-46 560-34 840-10s420 18 600-20v47z"/></svg>
   <div class="wrap">
     <img src="assets/logo.webp" width="640" height="327" loading="lazy" alt="شعار مبيت حايل 1448">
     <div>
@@ -205,6 +206,16 @@
   <g class="fr p3"><rect x="112" y="24" width="136" height="192" rx="4" fill="#ffd595"/><path fill="#a0442d" d="M112 216v-46l40-34 24 18 30-32 42 40v50a4 4 0 0 1-4 4H116a4 4 0 0 1-4-4z"/><path fill="#442125" d="M134 48h92v14h-92zM152 72h56v8h-56z"/></g>
   <g class="fr p2"><rect x="100" y="40" width="160" height="160" rx="10" fill="#fff"/><circle cx="180" cy="148" r="30" fill="#ffac27"/><path fill="#a0442d" d="M100 190v-22c40-22 80-20 160-4v26a10 10 0 0 1-10 10H110a10 10 0 0 1-10-10z"/><path fill="#442125" d="M126 62h108v14H126zM150 86h60v8h-60z"/></g>
   <g class="fr p1"><rect x="126" y="18" width="108" height="204" rx="14" fill="#ffac27"/><circle cx="180" cy="142" r="26" fill="#fff"/><path fill="#442125" d="M126 176c30-22 70-22 108-4v36a14 14 0 0 1-14 14h-80a14 14 0 0 1-14-14z"/><path fill="#442125" d="M146 54h68v14h-68zM158 78h44v8h-44zM140 30h38v4h-38z"/><path fill="#442125" opacity=".35" d="M182 30h38v4h-38z"/></g>
+</svg></template>
+<template id="art-sent"><svg viewBox="0 0 720 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+  <defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1d0c14"/><stop offset=".85" stop-color="#6b2d29"/></linearGradient></defs><path fill="url(#dusk)" d="M0 0h720v240H0z"/>
+  <g fill="#ffe9c8"><circle cx="70" cy="40" r="2.4"/><circle cx="148" cy="78" r="1.7"/><circle cx="232" cy="30" r="2"/><circle cx="318" cy="62" r="1.6"/><circle cx="466" cy="34" r="2.4"/><circle cx="548" cy="82" r="1.7"/><circle cx="620" cy="28" r="2"/><circle cx="676" cy="70" r="2.4"/></g>
+  <g class="dawn-sun"><circle cx="360" cy="128" r="104" fill="#ffac27" opacity=".16"/><circle cx="360" cy="128" r="72" fill="#ffac27"/></g>
+  <path fill="#7a3228" d="M0 240v-72c120-46 220-30 340 4s250 28 380-34v102z"/>
+  <path fill="#a0442d" d="M0 240v-38c150-34 290-24 420-2s210 12 300-20v60z"/>
+  <g stroke="#1d0c14" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path fill="#ffd595" d="m508 212 62-66 74 58z"/><path fill="#d57546" d="m570 146 74 58-42 4z"/><path fill="#1d0c14" d="M546 210c2-18 10-32 22-44 6 14 10 28 10 43z"/><path fill="none" d="m508 212-22 8M644 204l20 6"/></g>
+  <g stroke="#1d0c14" stroke-width="5" stroke-linejoin="round"><path fill="#7d3527" d="M178 214c-4-40 2-78 22-96 14-10 32-4 40 14 10 24 14 54 14 82z"/><path fill="#a0442d" d="M92 214c-2-30 10-58 34-70 20-8 40 4 52 24 10 16 16 32 18 46z"/><path fill="#c0592f" d="M150 216c4-22 20-38 44-40 28-2 52 14 62 40z"/></g>
+  <path fill="#ffb765" d="M118 164c8-8 18-10 26-6l-14 14-16 20zM206 130c6-6 12-6 16-2l-8 16-10 14zM186 194c10-6 22-8 32-4l-20 6-16 8z"/>
 </svg></template>
 </body>
 </html>

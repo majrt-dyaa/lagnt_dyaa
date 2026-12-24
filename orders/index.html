@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self'; img-src 'self'; font-src data:; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://mabeet-hail-orders.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#1d0c14">
 <title>طلبات اللجان | مبيت حايل</title>
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
@@ -19,12 +19,14 @@
 <script src="../js/orders.js" type="module"></script>
 </head>
 <body class="desk">
-<header class="desk-bar"><div class="wrap">
-  <img src="../assets/logo.webp" width="640" height="327" alt="مبيت حايل 1448">
-  <button type="button" class="link" id="out" hidden></button>
-</div></header>
+<header class="desk-top">
+  <div class="wrap">
+    <div class="desk-bar"><a href="../" class="desk-logo"><img src="../assets/logo.webp" width="640" height="327" alt="مبيت حايل 1448، صفحة الموقع"></a><button type="button" class="link" id="out" hidden></button></div>
+    <h1 id="title"></h1><p id="sum" role="status"></p>
+  </div>
+  <svg viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path fill="#7a3228" d="M0 201V92c240-66 460-40 700 6s500 40 740-44v147z"/><path fill="#a0442d" d="M0 201v-55c280-46 560-30 820 2s420 22 620-26v79z"/><path fill="#fff" d="M0 201v-15c320-30 640-20 900-4s380 8 540-14v33z"/></svg>
+</header>
 <main class="wrap">
-  <h1 id="title"></h1>
   <div id="gate" class="gate"><p id="gate-text" role="status"></p><button type="button" class="btn btn-sun btn-lg" id="in" hidden></button></div>
   <div id="tabs" class="tabs" role="group" hidden></div>
   <ul id="list" class="list"></ul>

@@ -30,7 +30,7 @@
   }
 
   /* ---------- النصوص ---------- */
-  document.querySelectorAll("[data-t]").forEach(function (n) { n.textContent = fill(T[n.dataset.t], { date: C.deadlineLabel }); });
+  document.querySelectorAll("[data-t]").forEach(function (n) { var t = fill(T[n.dataset.t], { date: C.deadlineLabel }); if (n.textContent !== t) n.textContent = t; });
   $("foot-wa").href = "https://wa.me/" + C.whatsapp;
 
   C.services.forEach(function (s) {
@@ -47,6 +47,9 @@
   // رسوم البطاقات تتحرك وهي ظاهرة فقط
   var watch = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle("on", e.isIntersecting); }); }, { threshold: .35 });
   document.querySelectorAll(".art").forEach(function (a) { watch.observe(a); });
+
+  // داخل النموذج ما نحتاج زر "اطلب تصميم"، ونعرض الوقت الباقي بداله
+  new IntersectionObserver(function (es) { document.querySelector(".bar").classList.toggle("in-order", es[es.length - 1].isIntersecting); }, { rootMargin: "-40% 0px -55% 0px" }).observe($("order"));
 
   /* الخط يتحمل بدون ما يأخر ظهور الصفحة */
   function font(f, then) { document.head.append(el("link", { rel: "stylesheet", href: "assets/fonts/" + f + ".css", on: then ? { load: then, error: then } : {} })); }
@@ -179,7 +182,7 @@
         el("div", { cls: "opts" + (svc ? " svc" : "") }, list.map(function (o) {
           var r = el("input", { type: "radio", name: k, value: o[0], required: f.required, on: { change: function () { changed(k, o[0]); } } });
           r.checked = data[k] === o[0];
-          return el("label", { cls: "opt" }, [r, el("span", {}, [el("div", { text: o[1] }, [o[2] && el("small", { text: o[2] })])])]);
+          return el("label", { cls: "opt" }, [r, el("span", {}, [svc && thumb(o[0]), el("div", { text: o[1] }, [o[2] && el("small", { text: o[2] })])])]);
         })), err]);
     }
     var area = f.type === "area", extra = null;
@@ -201,6 +204,8 @@
     update();
     return el("div", { cls: "field", id: "f-" + k }, [el("label", { cls: "label", "for": "i-" + k }, [f.label, star(f)]), hint, c, extra, err]);
   }
+  function art(id) { var t = $("art-" + id); return t ? t.content.cloneNode(true) : ""; }
+  function thumb(id) { return el("div", { cls: "thumb thumb-" + id }, [art(id)]); }
   function pairs(keys, all) {
     return el("dl", {}, keys.reduce(function (a, k) {
       var v = shown(k);
@@ -232,7 +237,7 @@
     bar.setAttribute("aria-valuemax", C.steps.length); bar.setAttribute("aria-valuenow", step + 1);
     while (bar.children.length < C.steps.length) bar.append(el("i"));
     [].forEach.call(bar.children, function (b, i) { b.classList.toggle("done", i <= step); });
-    $("nav").hidden = false;
+    $("nav").hidden = false; $("prog").hidden = false;
     $("next").textContent = s.review ? T.send : fromReview ? T.backToReview : T.next;
     $("back").textContent = T.back; $("back").hidden = step === 0;
     $("draft").hidden = !hasDraft();
@@ -274,7 +279,7 @@
     if (busy) return;
     data.service = id; sent = false; fromReview = false; orderId = "";
     step = 1;
-    if (!F.committee.required || (!check("committee") && !check("leader"))) step = 2;
+    if (!stepFields(1).some(check)) step = 2;
     render(1, true); save();
   }
 
@@ -335,19 +340,19 @@
     var title = el("h3", { cls: "step-title", tabindex: "-1", text: T.sentTitle });
     var area = el("textarea", { cls: "control", id: "msg", readonly: true, rows: 9 });
     area.value = text;
+    var spare = el("div", { cls: "field", hidden: true }, [el("label", { cls: "label", "for": "msg", text: T.messageLabel }), area]);
     box.className = "sent";
-    box.replaceChildren(title, el("p", {}, [fill(T.sentText, { phone: "\u2066" + shown("phone") + "\u2069" })]), el("p", { cls: "code", text: code }),
-      el("p", { cls: "tip", text: T.sentImages }),
-      el("div", { cls: "nav" }, [
-        el("a", { cls: "btn btn-line btn-lg", href: "https://wa.me/" + C.whatsapp + "?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener noreferrer", text: T.openAgain }),
-        el("button", { type: "button", cls: "btn btn-line btn-lg", text: T.copy, on: { click: function () { copy(text, area); } } })]),
-      el("div", { cls: "field" }, [el("label", { cls: "label", "for": "msg", text: T.messageLabel }), area]),
-      el("div", { cls: "sent-more" }, [el("button", { type: "button", cls: "link", text: T.newOrder, on: { click: wipe } })]));
-    $("nav").hidden = true; $("draft").hidden = true;
+    box.replaceChildren(el("div", { cls: "dawn" }, [art("sent")]), title, el("p", {}, [fill(T.sentText, { phone: "\u2066" + shown("phone") + "\u2069" })]), el("p", { cls: "code", text: code }),
+      el("div", { cls: "tip extra" }, [el("p", { text: T.sentImages }), el("div", { cls: "nav" }, [
+        el("a", { cls: "btn btn-line", href: "https://wa.me/" + C.whatsapp + "?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener noreferrer", text: T.openAgain }),
+        el("button", { type: "button", cls: "link", text: T.copy, on: { click: function () { copy(text, area, spare); } } })])]), spare,
+      el("div", { cls: "sent-more" }, [el("button", { type: "button", cls: "btn btn-sun btn-lg", text: T.newOrder, on: { click: wipe } })]));
+    $("nav").hidden = true; $("draft").hidden = true; $("prog").hidden = true;
     slide(box, 1); reveal(); title.focus({ preventScroll: true });
   }
-  function copy(text, area) {
+  function copy(text, area, spare) {
     function manual() {
+      spare.hidden = false;
       area.focus(); area.select();
       var ok = false;
       try { ok = document.execCommand("copy"); } catch (e) { ok = false; }

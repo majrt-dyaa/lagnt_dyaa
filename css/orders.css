@@ -1,10 +1,17 @@
 /* صفحة الطلبات الخاصة بالإعلامي */
 html{background:var(--white)}
-.desk main{padding-block:1.5rem 5rem}
-.desk-bar{border-block-end:1px solid var(--line)}
-.desk-bar .wrap{display:flex;align-items:center;justify-content:space-between;min-height:76px}
-.desk-bar img{width:126px;height:auto}
-.desk h1{font-size:clamp(2.1rem,6vw,3.25rem);line-height:1.4}
+.desk main{padding-block:1rem 5rem}
+.desk-top{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(circle at 16% 78%,#ffac27 0 clamp(52px,8vw,96px),transparent calc(clamp(52px,8vw,96px) + 1px)),linear-gradient(#1d0c14,#5a2626 82%);color:var(--white);padding-block-end:clamp(92px,13vw,190px)}
+.desk-top>svg{position:absolute;inset:auto 0 -1px;z-index:-1;width:100%;height:clamp(84px,13vw,180px)}
+.desk-bar{display:flex;align-items:flex-start;justify-content:space-between}
+.desk-logo{background:var(--white);border-radius:0 0 14px 14px;padding:2px 6px 4px}
+.desk-logo img{width:126px;height:auto}
+.desk-top .link{color:var(--sand);margin-block-start:.6rem}
+.desk-top :focus-visible{outline-color:var(--sand)}
+.desk h1{margin-block-start:1.4rem;font-size:clamp(2.6rem,9vw,4.5rem);line-height:1.35}
+#sum{min-height:1.75em;color:var(--sand);font-size:1.1875rem;font-weight:700}
+.due{padding:.05rem .7rem;border-radius:8px;background:var(--white);font-weight:700}
+.due.soon{background:var(--error);color:var(--white)}
 .gate{display:grid;justify-items:start;gap:1.25rem;max-width:34rem;margin-block-start:.5rem;font-size:1.125rem}
 .tabs{display:flex;gap:.5rem;margin-block:1rem 1.5rem;margin-inline:-1.25rem;padding:.25rem 1.25rem;overflow-x:auto;scrollbar-width:none}
 .tabs button{flex:none;min-height:46px;padding:.25rem 1.1rem;border:2px solid #987478;border-radius:12px;background:var(--white);font-weight:700;cursor:pointer}

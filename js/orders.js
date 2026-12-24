@@ -35,6 +35,15 @@ function value(o, k) {
   return v;
 }
 const keys = Object.keys(F);
+const today = () => new Date(Date.now() + 108e5).toISOString().slice(0, 10);
+const plural = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n <= 10 ? n + " " + few : n + " " + many;
+// كم باقي على اليوم المطلوب، بتوقيت الرياض
+function due(o) {
+  const n = Math.round((Date.parse(o.needBy + "T00:00:00Z") - Date.parse(today() + "T00:00:00Z")) / 864e5);
+  if (isNaN(n) || o.status === "done") return null;
+  const t = n < 0 ? A.due.late : n === 0 ? A.due.today : n === 1 ? A.due.tomorrow : fill(A.due.days, { n: plural(n, "", "يومين", "أيام", "يوم") });
+  return el("span", { cls: "due" + (n <= 2 ? " soon" : ""), text: t });
+}
 const asText = o => keys.filter(k => value(o, k)).map(k => F[k].short + ": " + value(o, k)).concat(C.texts.orderNo + ": " + o.id.slice(0, 5)).join("\n");
 
 function card(o) {
@@ -50,7 +59,7 @@ function card(o) {
   } });
   const text = fill(A.whatsappText, { leader: o.leader, service: service(o).name, committee: o.committee, code });
   return el("li", { cls: "order-card is-" + (A.statuses[o.status] ? o.status : "new"), "data-id": o.id }, [
-    el("header", {}, [el("h2", { text: o.committee }), el("span", { cls: "kind", text: service(o).name }), el("span", { cls: "no", text: code }),
+    el("header", {}, [el("h2", { text: o.committee }), el("span", { cls: "kind", text: service(o).name }), el("span", { cls: "no", text: code }), due(o),
       el("span", { cls: "when", text: fill(A.arrived, { date: o.at ? day(o.at, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "Asia/Riyadh" }) : "" }) })]),
     dl,
     el("fieldset", {}, [el("legend", { text: A.statusLabel }), el("div", { cls: "opts" }, Object.entries(A.statuses).map(([id, name]) => {
@@ -67,6 +76,8 @@ function card(o) {
 function draw() {
   const on = document.activeElement, keep = on && on.name && on.value ? [on.name, on.value] : null;
   const tabs = [["all", A.all], ...Object.entries(A.statuses)], count = s => s === "all" ? orders.length : orders.filter(o => o.status === s).length;
+  const fresh = count("new");
+  $("sum").textContent = fresh ? plural(fresh, "عندك طلب جديد واحد", "عندك طلبين جديدين", "طلبات جديدة", "طلب جديد") : orders.length ? "ما فيه طلبات جديدة، الباقي تحت المتابعة" : "";
   $("tabs").hidden = !orders.length;
   $("tabs").replaceChildren(...tabs.map(([id, name]) => el("button", { type: "button", "aria-pressed": String(filter === id), text: name + " (" + count(id) + ")", click: () => { filter = id; draw(); $("tabs").querySelector("[aria-pressed=true]").focus(); } })));
   const seen = orders.filter(o => filter === "all" || o.status === filter);
@@ -87,7 +98,7 @@ say(A.loading);
 onAuthStateChanged(auth, user => {
   if (stop) { stop(); stop = null; }
   orders = []; first = true; filter = "all";
-  $("list").replaceChildren(); $("tabs").hidden = true; $("out").hidden = !user; document.title = A.title + " | " + C.texts.trip;
+  $("sum").textContent = ""; $("list").replaceChildren(); $("tabs").hidden = true; $("out").hidden = !user; document.title = A.title + " | " + C.texts.trip;
   if (!user) return say(A.signinText, true);
   say(A.loading);
   stop = onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), snap => {
