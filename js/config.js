@@ -31,7 +31,7 @@ window.SITE = {
     colors:    { type: "area", label: "ألوان أو رموز تحبون تظهر", short: "ألوان أو رموز", max: 400, placeholder: "مثال: لون الرمل، ودلة" },
     adText:    { type: "area", label: "نص الإعلان كامل", short: "نص الإعلان", required: true, max: 2000, rows: 6, hint: "اكتبه مثل ما تبيه يظهر في التصميم، مع الوقت والمكان إذا فيه.", error: "اكتب نص الإعلان كامل." },
     place:     { type: "choice", label: "وين بينشر؟", short: "مكان النشر", required: true, options: ["ستوري طولي", "مربع", "مطبوع"], error: "اختر مكان النشر عشان نضبط المقاس." },
-    needBy:    { type: "date", label: "متى تحتاجونه؟", short: "مطلوب في", required: true, error: "اختر اليوم اللي تحتاجون فيه التصميم." },
+    needBy:    { type: "date", label: "متى تحتاجونه؟", short: "مطلوب في", required: true, hint: "اضغط على الخانة واختر اليوم من التقويم.", error: "اختر اليوم اللي تحتاجون فيه التصميم." },
     link:      { type: "url", label: "رابط أمثلة تعجبكم", short: "رابط أمثلة", max: 500, placeholder: "https://", error: "الرابط غير صحيح. انسخه كامل، ويبدأ بـ https://" },
     notes:     { type: "area", label: "ملاحظات", short: "ملاحظات", max: 600 }
   },

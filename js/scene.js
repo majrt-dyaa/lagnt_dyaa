@@ -70,7 +70,8 @@
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(scroll); } }
 
   addEventListener("scroll", onScroll, { passive: true });
-  addEventListener("resize", size);
+  // يعيد القياس كل ما تغير مقاس الواجهة، حتى لو اكتمل تنسيق الصفحة بعد تشغيل هذا الملف
+  new ResizeObserver(size).observe(stars);
   document.addEventListener("visibilitychange", play);
   calm.addEventListener("change", function () { pc.clearRect(0, 0, sparks.width, sparks.height); drawStars(0); scroll(); play(); });
   new IntersectionObserver(function (e) { visible = e[0].isIntersecting; play(); }).observe(hero);
