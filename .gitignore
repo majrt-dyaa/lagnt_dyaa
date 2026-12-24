@@ -1,0 +1,15 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+.env*
+node_modules/
+.vscode/
+.idea/
+.claude/
+# ملفات الخط الأصلية ما تنرفع مفردة (رخصة خط ثمانية)
+*.woff2
+*.woff
+*.otf
+*.ttf
