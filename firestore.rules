@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ضع بريد صاحب الطلبات هنا داخل Firebase فقط، ولا ترفعه على GitHub
+    function owner() {
+      return request.auth != null
+        && request.auth.token.email == 'OWNER_EMAIL'
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function text(d, k, max) {
+      return d[k] is string && d[k].size() > 0 && d[k].size() <= max;
+    }
+    function optional(d, k, max) {
+      return !(k in d) || text(d, k, max);
+    }
+    function validOrder(d) {
+      return d.keys().hasOnly(['service', 'committee', 'leader', 'phone', 'work', 'logoText', 'style', 'colors', 'adText', 'place', 'needBy', 'link', 'notes', 'status', 'createdAt'])
+        && d['service'] in ['logo', 'identity', 'ad']
+        && text(d, 'committee', 160) && text(d, 'leader', 160)
+        && d.phone is string && d.phone.matches('^9665[0-9]{8}$')
+        && d.needBy is string && d.needBy.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && (d['service'] == 'ad'
+            ? text(d, 'adText', 4000) && text(d, 'place', 40)
+            : text(d, 'work', 1200) && text(d, 'logoText', 160))
+        && optional(d, 'work', 1200) && optional(d, 'logoText', 160) && optional(d, 'adText', 4000) && optional(d, 'place', 40)
+        && optional(d, 'style', 40) && optional(d, 'colors', 800) && optional(d, 'notes', 1200)
+        && (!('link' in d) || (text(d, 'link', 1000) && d.link.matches('^https?://.*')))
+        && d.status == 'new'
+        && d.createdAt == request.time;
+    }
+
+    // آخر موعد: 30 ديسمبر 2026 الساعة 12 ليلًا بتوقيت الرياض. إذا غيرته في js/config.js غيره هنا بعد
+    function open() {
+      return request.time < timestamp.date(2026, 12, 30) + duration.time(21, 0, 0, 0);
+    }
+
+    match /orders/{id} {
+      allow create: if open() && id.matches('^[A-Z0-9]{20}$') && validOrder(request.resource.data);
+      allow get, list, delete: if owner();
+      allow update: if owner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new', 'doing', 'done'];
+    }
+  }
+}

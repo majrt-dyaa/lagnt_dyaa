@@ -1,0 +1,34 @@
+/* صفحة الطلبات الخاصة بالإعلامي */
+html{background:var(--white)}
+.desk main{padding-block:1.5rem 5rem}
+.desk-bar{border-block-end:1px solid var(--line)}
+.desk-bar .wrap{display:flex;align-items:center;justify-content:space-between;min-height:76px}
+.desk-bar img{width:126px;height:auto}
+.desk h1{font-size:clamp(2.1rem,6vw,3.25rem);line-height:1.4}
+.gate{display:grid;justify-items:start;gap:1.25rem;max-width:34rem;margin-block-start:.5rem;font-size:1.125rem}
+.tabs{display:flex;gap:.5rem;margin-block:1rem 1.5rem;margin-inline:-1.25rem;padding:.25rem 1.25rem;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;min-height:46px;padding:.25rem 1.1rem;border:2px solid #987478;border-radius:12px;background:var(--white);font-weight:700;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--bark);border-color:var(--bark);color:var(--white)}
+.list{display:grid;gap:1.5rem}
+.order-card{display:grid;border:2px solid var(--bark);border-radius:18px;overflow:hidden;min-width:0}
+.order-card header{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem 1rem;padding:1rem 1.25rem;background:var(--sand)}
+.order-card.is-new header{background:var(--sun)}
+.order-card.is-done header{background:#efe5df}
+.order-card h2{font-size:1.6rem;line-height:1.45;min-width:0}
+.order-card .kind{font-weight:700}
+.order-card .when{flex-basis:100%}
+.order-card .no{margin-inline-start:auto;font:900 1.25rem/1.5 var(--display);direction:ltr}
+.order-card dl{display:grid;padding:1rem 1.25rem 0}
+.order-card dt{color:var(--muted)}
+.order-card dd{margin-block-end:.75rem;font-weight:700;white-space:pre-wrap;unicode-bidi:plaintext;text-align:right;min-width:0}
+.order-card dd a{color:var(--rust)}
+.order-card fieldset{margin:0 1.25rem;padding-block:.75rem 0;border-block-start:1px solid var(--line)}
+.order-card legend{float:inline-start;width:100%;font-size:1.0625rem}
+.order-card .opts{clear:both;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.order-card .opt span{min-height:48px;padding:.25rem .4rem;justify-content:center;text-align:center;line-height:1.35}
+.order-card .opt span::before{display:none}
+.order-card .opt input:checked+span{background:var(--bark);color:var(--white)}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding:1.1rem 1.25rem 1.25rem}
+.acts .del{margin-inline-start:auto;color:var(--error)}
+@media(min-width:640px){.order-card dl{grid-template-columns:11rem minmax(0,1fr)}}
+@media(min-width:1000px){.list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}

@@ -1,4 +1,4 @@
-/* منطق الموقع: تعبئة النصوص، العداد، نموذج الطلب، وإرسال الواتساب.
+/* منطق الموقع: تعبئة النصوص، العداد، نموذج الطلب، وحفظ الطلب في قاعدة البيانات.
    كل نص يكتبه المستخدم يدخل الصفحة عن طريق textContent أو value فقط، ولا يستخدم innerHTML أبدًا. */
 (function () {
   "use strict";
@@ -54,7 +54,7 @@
   font("sans");
 
   /* ---------- الحالة والمسودة ---------- */
-  var data = {}, step = 0, fromReview = false, sent = false, closed = false, saveTimer = 0;
+  var data = {}, orderId = "", busy = false, step = 0, fromReview = false, sent = false, closed = false, saveTimer = 0;
 
   function service() { return C.services.find(function (s) { return s.id === data.service; }); }
   function stepFields(i) {
@@ -65,7 +65,7 @@
   function hasDraft() { return Object.keys(data).some(function (k) { return clean(data[k]) !== ""; }); }
   function save() {
     clearTimeout(saveTimer);
-    try { if (hasDraft()) localStorage.setItem(KEY, JSON.stringify({ data: data, step: step })); else localStorage.removeItem(KEY); } catch (e) { /* التخزين مقفل: النموذج يشتغل بدون حفظ */ }
+    try { if (hasDraft()) localStorage.setItem(KEY, JSON.stringify({ data: data, step: step, id: orderId })); else localStorage.removeItem(KEY); } catch (e) { /* التخزين مقفل: النموذج يشتغل بدون حفظ */ }
     $("draft").hidden = !hasDraft();
   }
   function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 250); $("draft").hidden = !hasDraft(); }
@@ -74,6 +74,7 @@
       var d = JSON.parse(localStorage.getItem(KEY));
       if (!d || typeof d.data !== "object" || !d.data) return false;
       Object.keys(F).forEach(function (k) { if (typeof d.data[k] === "string") data[k] = d.data[k].slice(0, 20000); });
+      if (/^[A-Z0-9]{20}$/.test(d.id)) orderId = d.id;
       if (!service()) delete data.service;
       ["style", "place"].forEach(function (k) { if (F[k].options.indexOf(data[k]) < 0) delete data[k]; });
       var bad = firstInvalid();
@@ -105,11 +106,18 @@
       return /^https?:$/.test(u.protocol) && /^https?:\/\//i.test(v) && !u.username && !u.password && /^[^.]+(\.[^.]+)+$/.test(u.hostname) ? v : null;
     } catch (e) { return null; }
   }
+  // يقبل الأرقام العربية و+966 و00966 والمسافات، ويرجعه بصيغة 9665xxxxxxxx
+  function phone(v) {
+    v = clean(v).replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 0x6F0; }).replace(/[\s()\-.\u200E\u200F]/g, "");
+    var m = /^(?:\+?966|00966|0)?(5\d{8})$/.exec(v);
+    return m ? "966" + m[1] : null;
+  }
   function check(k) {
     var f = F[k], v = clean(data[k]);
     if (!v) return f.required ? f.error : "";
     if (f.max && Array.from(v).length > f.max) return fill(T.tooLong, { max: f.max });
     if (f.type === "url" && link(v) === null) return f.error;
+    if (f.type === "phone" && !phone(v)) return f.error;
     if (f.type === "date") {
       var d = parseDay(v);
       if (!d) return f.error;
@@ -130,6 +138,7 @@
     if (k === "service") return service().name;
     if (F[k].type === "date") { var d = parseDay(v); return d ? hijri(d) + " (" + gregorian(d) + ")" : ""; }
     if (F[k].type === "url") return link(v) || v;
+    if (F[k].type === "phone") return phone(v) ? "0" + phone(v).slice(3) : v;
     return F[k].type === "area" ? v.replace(/\n{3,}/g, "\n\n") : v.replace(/\s+/g, " ");
   }
   function message() {
@@ -154,7 +163,7 @@
   }
   function star(f) { return f.required ? el("i", { text: " *", "aria-hidden": "true" }) : null; }
   function changed(k, v) {
-    data[k] = v; sent = false;
+    data[k] = v; sent = false; orderId = "";
     if (!$("e-" + k).hidden) setError(k, check(k));
     saveSoon(); ticket();
   }
@@ -176,7 +185,7 @@
     var area = f.type === "area", extra = null;
     var c = el(area ? "textarea" : "input", {
       id: "i-" + k, name: k, cls: "control", placeholder: f.placeholder, "aria-describedby": desc, "aria-required": f.required ? "true" : null,
-      type: area ? null : f.type, rows: area ? f.rows || 3 : null, enterkeyhint: area ? null : "next", autocapitalize: f.type === "url" ? "none" : null, spellcheck: f.type === "url" ? "false" : null,
+      type: area ? null : f.type === "phone" ? "tel" : f.type, inputmode: f.type === "phone" ? "tel" : null, rows: area ? f.rows || 3 : null, enterkeyhint: area ? null : "next", autocapitalize: f.type === "url" ? "none" : null, spellcheck: f.type === "url" ? "false" : null,
       min: f.type === "date" ? today() : null
     });
     c.value = data[k] || "";
@@ -213,7 +222,7 @@
     if (s.review) {
       kids.push(el("div", { cls: "review" }, C.steps.slice(0, last).map(function (x, i) {
         return el("section", {}, [el("h4", { text: x.title }), el("button", { type: "button", cls: "link", text: T.edit, "aria-label": T.edit + ": " + x.title, on: { click: function () { fromReview = true; go(i); } } }), pairs(stepFields(i), true)]);
-      })), el("p", { cls: "tip", text: T.images }));
+      })), el("p", { cls: "tip", text: T.images }), el("p", { cls: "hint privacy", text: T.privacy }), el("div", { id: "fail", role: "alert" }));
     } else stepFields(step).forEach(function (k) { kids.push(field(k)); });
     box.className = "";
     box.replaceChildren.apply(box, kids);
@@ -244,7 +253,7 @@
   function go(i) { var dir = i >= step ? 1 : -1; step = i; render(dir, true); save(); }
 
   function next() {
-    if (closed) return;
+    if (closed || busy) return;
     if (C.steps[step].review) return send();
     var bad = stepFields(step).filter(function (k) { var m = check(k); setError(k, m); return m; });
     if (bad.length) {
@@ -262,39 +271,78 @@
   }
   function pickFromCard(id) {
     if (closed) return;
-    data.service = id; sent = false; fromReview = false;
+    if (busy) return;
+    data.service = id; sent = false; fromReview = false; orderId = "";
     step = 1;
     if (!F.committee.required || (!check("committee") && !check("leader"))) step = 2;
     render(1, true); save();
   }
 
   /* ---------- الإرسال ---------- */
-  var lastOpen = 0;
+  function newId() {
+    var abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", b = crypto.getRandomValues(new Uint8Array(20)), s = "";
+    b.forEach(function (x) { s += abc[x % abc.length]; });
+    return s;
+  }
+  function payload() {
+    var f = { status: { stringValue: "new" } };
+    C.steps.forEach(function (s, i) {
+      stepFields(i).forEach(function (k) {
+        var v = k === "service" || F[k].type === "date" ? data[k] : F[k].type === "phone" ? phone(data[k]) : shown(k);
+        if (v) f[k] = { stringValue: v };
+      });
+    });
+    return f;
+  }
+  // الحفظ بطلب واحد مباشر بدون مكتبات. رقم الطلب ثابت مع إعادة المحاولة، فما يتكرر الطلب لو انقطع الاتصال بعد وصوله
+  function store() {
+    var base = "projects/" + C.firebase.projectId + "/databases/(default)/documents", stop = new AbortController();
+    var t = setTimeout(function () { stop.abort(); }, 15000);
+    return fetch("https://firestore.googleapis.com/v1/" + base + ":commit?key=" + C.firebase.apiKey, {
+      method: "POST", signal: stop.signal, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ writes: [{ update: { name: base + "/orders/" + orderId, fields: payload() }, currentDocument: { exists: false }, updateTransforms: [{ fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" }] }] })
+    }).then(function (r) {
+      if (!r.ok && r.status !== 409) throw new Error("server");
+    }).finally(function () { clearTimeout(t); });
+  }
   function send() {
     tick();
-    if (closed || Date.now() - lastOpen < 1500) return; // الضغط المتكرر يفتح واتساب مرة وحدة
+    if (closed || busy || sent) return;
     var bad = firstInvalid();
     if (bad >= 0) { fromReview = true; go(bad); stepFields(bad).forEach(function (k) { setError(k, check(k)); }); return; }
-    lastOpen = Date.now();
-    save();
-    el("a", { href: waUrl(), target: "_blank", rel: "noopener noreferrer" }).click();
-    sent = true; renderSent();
+    if (!orderId) orderId = newId();
+    save(); setBusy(true);
+    $("fail").replaceChildren();
+    store().then(function () {
+      setBusy(false); sent = true;
+      try { localStorage.removeItem(KEY); } catch (e) { /* التخزين مقفل */ }
+      renderSent();
+    }, function (e) {
+      setBusy(false);
+      $("fail").replaceChildren(el("p", { cls: "err", text: e.message === "server" ? T.failServer : T.failOffline }),
+        el("a", { cls: "btn btn-line", href: waUrl(), target: "_blank", rel: "noopener noreferrer", text: T.failWhatsapp }));
+      $("fail").scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
+    });
+  }
+  function setBusy(on) {
+    busy = on;
+    $("next").setAttribute("aria-disabled", on); $("next").textContent = on ? T.sending : T.send;
+    $("back").disabled = on; $("clear").disabled = on;
+    $("step").querySelectorAll("button").forEach(function (b) { b.disabled = on; });
   }
   function renderSent() {
-    var text = message(), box = $("step");
+    var code = orderId.slice(0, 5), text = message() + "\n" + T.orderNo + ": " + code, box = $("step");
     var title = el("h3", { cls: "step-title", tabindex: "-1", text: T.sentTitle });
     var area = el("textarea", { cls: "control", id: "msg", readonly: true, rows: 9 });
     area.value = text;
     box.className = "sent";
-    box.replaceChildren(title, el("p", { text: T.sentImages }),
+    box.replaceChildren(title, el("p", {}, [fill(T.sentText, { phone: "\u2066" + shown("phone") + "\u2069" })]), el("p", { cls: "code", text: code }),
+      el("p", { cls: "tip", text: T.sentImages }),
       el("div", { cls: "nav" }, [
-        el("a", { cls: "btn btn-sun btn-lg", href: waUrl(), target: "_blank", rel: "noopener noreferrer", text: T.openAgain }),
+        el("a", { cls: "btn btn-line btn-lg", href: "https://wa.me/" + C.whatsapp + "?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener noreferrer", text: T.openAgain }),
         el("button", { type: "button", cls: "btn btn-line btn-lg", text: T.copy, on: { click: function () { copy(text, area); } } })]),
-      el("p", { cls: "tip" }, [T.noWhatsapp + " ", el("span", { cls: "num", text: "+" + C.whatsapp })]),
       el("div", { cls: "field" }, [el("label", { cls: "label", "for": "msg", text: T.messageLabel }), area]),
-      el("div", { cls: "sent-more" }, [
-        el("button", { type: "button", cls: "link", text: T.editOrder, on: { click: function () { sent = false; go(C.steps.length - 1); } } }),
-        el("button", { type: "button", cls: "link", text: T.newOrder, on: { click: wipe } })]));
+      el("div", { cls: "sent-more" }, [el("button", { type: "button", cls: "link", text: T.newOrder, on: { click: wipe } })]));
     $("nav").hidden = true; $("draft").hidden = true;
     slide(box, 1); reveal(); title.focus({ preventScroll: true });
   }
@@ -311,10 +359,10 @@
 
   /* ---------- المسح والتنبيه ---------- */
   function wipe() {
-    var old = { data: data, step: step };
-    data = {}; step = 0; sent = false; fromReview = false; lastOpen = 0;
-    save(); render(-1, true);
-    toast(T.draftCleared, function () { if (closed) return; data = old.data; step = old.step; render(1, true); save(); });
+    if (busy) return;
+    var old = { data: data, step: step }, wasSent = sent;
+    data = {}; orderId = ""; step = 0; sent = false; fromReview = false; save(); render(-1, true);
+    if (!wasSent) toast(T.draftCleared, function () { if (closed) return; data = old.data; step = old.step; render(1, true); save(); });
   }
   var toastTimer = 0;
   function toast(msg, undo) {
@@ -361,10 +409,10 @@
   $("timer-title").textContent = T.timerTitle;
   $("timer-sub").textContent = fill(T.timerSub, { date: C.deadlineLabel });
   $("form").addEventListener("submit", function (e) { e.preventDefault(); next(); });
-  $("back").addEventListener("click", function () { if (step > 0) { fromReview = false; go(step - 1); } });
+  $("back").addEventListener("click", function () { if (step > 0 && !busy) { fromReview = false; go(step - 1); } });
   $("clear").addEventListener("click", wipe);
-  addEventListener("pagehide", save);
-  document.addEventListener("visibilitychange", function () { if (document.hidden) save(); else tick(); });
+  addEventListener("pagehide", function () { if (!sent) save(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) tick(); else if (!sent) save(); });
 
   var restored = load();
   render(0, false);
