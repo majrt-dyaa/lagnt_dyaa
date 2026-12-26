@@ -57,6 +57,7 @@
   font("sans");
 
   /* ---------- الحالة والمسودة ---------- */
+  var pics = [], MINE = "mabeet-hail-orders.mine.v1";
   var data = {}, orderId = "", busy = false, step = 0, fromReview = false, sent = false, closed = false, saveTimer = 0;
 
   function service() { return C.services.find(function (s) { return s.id === data.service; }); }
@@ -204,6 +205,27 @@
     update();
     return el("div", { cls: "field", id: "f-" + k }, [el("label", { cls: "label", "for": "i-" + k }, [f.label, star(f)]), hint, c, extra, err]);
   }
+  // الصور: تنجهز في الجهاز، وترتفع بعد ما ينحفظ الطلب
+  function photosField() {
+    var row = el("ul", { cls: "pics" }), err = el("p", { cls: "err", id: "e-photos", role: "alert", hidden: true });
+    var file = el("input", { type: "file", id: "i-photos", accept: "image/jpeg,image/png,image/webp", multiple: true, "aria-describedby": "h-photos e-photos" });
+    var word = el("span", { text: T.photosAdd }), add = el("label", { cls: "pic-add" }, [file, word]);
+    function draw() {
+      row.replaceChildren.apply(row, pics.map(function (p, i) {
+        return el("li", {}, [el("img", { src: p, alt: fill(T.photoAlt, { n: i + 1 }) }), el("button", { type: "button", "aria-label": fill(T.photoRemove, { n: i + 1 }), on: { click: function () { pics.splice(i, 1); orderId = ""; draw(); file.focus(); } } })]);
+      }));
+      add.hidden = pics.length >= 3;
+    }
+    file.addEventListener("change", function () {
+      var list = [].slice.call(file.files, 0, 3 - pics.length); file.value = ""; err.hidden = true; word.textContent = T.photosBusy; file.disabled = true;
+      list.reduce(function (p, f) {
+        return p.then(function () { return window.shrinkPhoto(f, 1600, 390000); }).then(function (d) { if (pics.length < 3) pics.push(d); orderId = ""; }, function () { err.textContent = T.photosBad; err.hidden = false; });
+      }, Promise.resolve()).then(function () { file.disabled = false; word.textContent = T.photosAdd; draw(); });
+    });
+    draw();
+    return el("div", { cls: "field", id: "f-photos", role: "group", "aria-labelledby": "l-photos" }, [el("p", { cls: "label", id: "l-photos", text: T.photosLabel }), el("p", { cls: "hint", id: "h-photos", text: T.photosHint }), row, add, err]);
+  }
+  function hasPhotos(i) { return (C.steps[i].fields || []).indexOf("needBy") >= 0; }
   function art(id) { var t = $("art-" + id); return t ? t.content.cloneNode(true) : ""; }
   function thumb(id) { return el("div", { cls: "thumb thumb-" + id }, [art(id)]); }
   function pairs(keys, all) {
@@ -226,9 +248,9 @@
     if (stepFields(step).some(function (k) { return F[k].required; }) && step === 1) kids.push(el("p", { cls: "star-note", text: T.orderSub }));
     if (s.review) {
       kids.push(el("div", { cls: "review" }, C.steps.slice(0, last).map(function (x, i) {
-        return el("section", {}, [el("h4", { text: x.title }), el("button", { type: "button", cls: "link", text: T.edit, "aria-label": T.edit + ": " + x.title, on: { click: function () { fromReview = true; go(i); } } }), pairs(stepFields(i), true)]);
-      })), el("p", { cls: "tip", text: T.images }), el("p", { cls: "hint privacy", text: T.privacy }), el("div", { id: "fail", role: "alert" }));
-    } else stepFields(step).forEach(function (k) { kids.push(field(k)); });
+        return el("section", {}, [el("h4", { text: x.title }), el("button", { type: "button", cls: "link", text: T.edit, "aria-label": T.edit + ": " + x.title, on: { click: function () { fromReview = true; go(i); } } }), pairs(stepFields(i), true), hasPhotos(i) && pics.length ? el("ul", { cls: "pics" }, pics.map(function (p, n) { return el("li", {}, [el("img", { src: p, alt: fill(T.photoAlt, { n: n + 1 }) })]); })) : null]);
+      })), el("p", { cls: "hint privacy", text: T.privacy }), el("div", { id: "fail", role: "alert" }));
+    } else { stepFields(step).forEach(function (k) { kids.push(field(k)); }); if (hasPhotos(step)) kids.push(photosField()); }
     box.className = "";
     box.replaceChildren.apply(box, kids);
 
@@ -284,6 +306,7 @@
   }
 
   /* ---------- الإرسال ---------- */
+  var BASE = "projects/" + C.firebase.projectId + "/databases/(default)/documents";
   function newId() {
     var abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", b = crypto.getRandomValues(new Uint8Array(20)), s = "";
     b.forEach(function (x) { s += abc[x % abc.length]; });
@@ -297,18 +320,35 @@
         if (v) f[k] = { stringValue: v };
       });
     });
+    if (pics.length) f.photos = { integerValue: String(pics.length) };
     return f;
   }
-  // الحفظ بطلب واحد مباشر بدون مكتبات. رقم الطلب ثابت مع إعادة المحاولة، فما يتكرر الطلب لو انقطع الاتصال بعد وصوله
-  function store() {
-    var base = "projects/" + C.firebase.projectId + "/databases/(default)/documents", stop = new AbortController();
-    var t = setTimeout(function () { stop.abort(); }, 15000);
-    return fetch("https://firestore.googleapis.com/v1/" + base + ":commit?key=" + C.firebase.apiKey, {
-      method: "POST", signal: stop.signal, headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ writes: [{ update: { name: base + "/orders/" + orderId, fields: payload() }, currentDocument: { exists: false }, updateTransforms: [{ fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" }] }] })
+  function commit(writes, wait) {
+    var stop = new AbortController(), t = setTimeout(function () { stop.abort(); }, wait);
+    return fetch("https://firestore.googleapis.com/v1/" + BASE + ":commit?key=" + C.firebase.apiKey, {
+      method: "POST", signal: stop.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ writes: writes })
     }).then(function (r) {
       if (!r.ok && r.status !== 409) throw new Error("server");
     }).finally(function () { clearTimeout(t); });
+  }
+  // الحفظ بطلب واحد مباشر بدون مكتبات. رقم الطلب ثابت مع إعادة المحاولة، فما يتكرر الطلب لو انقطع الاتصال بعد وصوله
+  function store() {
+    return commit([
+      { update: { name: BASE + "/orders/" + orderId, fields: payload() }, currentDocument: { exists: false }, updateTransforms: [{ fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" }] },
+      { update: { name: BASE + "/track/" + orderId, fields: { status: { stringValue: "new" } } }, currentDocument: { exists: false } }
+    ], 15000);
+  }
+  // كل صورة لحالها، فلو انقطع الاتصال نكمل من اللي ما ارتفع
+  function upload(id, list) {
+    return list.reduce(function (p, x) {
+      return p.then(function () { return x.ok ? null : commit([{ update: { name: BASE + "/photos/" + id + "_" + x.n, fields: { data: { stringValue: x.data } } }, currentDocument: { exists: false } }], 60000).then(function () { x.ok = true; }); });
+    }, Promise.resolve());
+  }
+  function remember() {
+    try {
+      var a = JSON.parse(localStorage.getItem(MINE)); a = Array.isArray(a) ? a.filter(function (o) { return o && o.id !== orderId; }) : [];
+      a.unshift({ id: orderId, service: data.service, committee: shown("committee") }); localStorage.setItem(MINE, JSON.stringify(a.slice(0, 20)));
+    } catch (e) { /* التخزين مقفل */ }
   }
   function send() {
     tick();
@@ -321,7 +361,8 @@
     store().then(function () {
       setBusy(false); sent = true;
       try { localStorage.removeItem(KEY); } catch (e) { /* التخزين مقفل */ }
-      renderSent();
+      remember(); renderSent();
+      window.notifyOwner(T.notify + " " + orderId.slice(0, 5));
     }, function (e) {
       setBusy(false);
       $("fail").replaceChildren(el("p", { cls: "err", text: e.message === "server" ? T.failServer : T.failOffline }),
@@ -336,17 +377,26 @@
     $("step").querySelectorAll("button").forEach(function (b) { b.disabled = on; });
   }
   function renderSent() {
-    var code = orderId.slice(0, 5), text = message() + "\n" + T.orderNo + ": " + code, box = $("step");
+    var code = orderId.slice(0, 5), page = new URL("track/#" + orderId, location.href.split("#")[0]).href, text = message() + "\n" + T.orderNo + ": " + code + "\n" + T.trackLine + ": " + page, box = $("step");
     var title = el("h3", { cls: "step-title", tabindex: "-1", text: T.sentTitle });
     var area = el("textarea", { cls: "control", id: "msg", readonly: true, rows: 9 });
     area.value = text;
     var spare = el("div", { cls: "field", hidden: true }, [el("label", { cls: "label", "for": "msg", text: T.messageLabel }), area]);
+    var ups = el("div", { cls: "ups", role: "status", hidden: !pics.length }), id = orderId, list = pics.map(function (d, i) { return { n: i + 1, data: d }; });
+    function up() {
+      ups.replaceChildren(el("p", { text: T.photosUp }));
+      upload(id, list).then(function () { ups.replaceChildren(el("p", { text: T.photosDone })); }, function () {
+        ups.replaceChildren(el("p", { cls: "err", text: T.photosFail }), el("button", { type: "button", cls: "btn btn-line", text: T.photosRetry, on: { click: up } }));
+      });
+    }
+    if (list.length) up();
     box.className = "sent";
-    box.replaceChildren(el("div", { cls: "dawn" }, [art("sent")]), title, el("p", {}, [fill(T.sentText, { phone: "\u2066" + shown("phone") + "\u2069" })]), el("p", { cls: "code", text: code }),
+    box.replaceChildren(el("div", { cls: "dawn" }, [art("sent")]), title, el("p", {}, [fill(T.sentText, { phone: "\u2066" + shown("phone") + "\u2069" })]), el("p", { cls: "code", text: code }), ups,
+      el("div", { cls: "nav" }, [el("a", { cls: "btn btn-sun btn-lg", href: page, text: T.trackCta })]),
       el("div", { cls: "tip extra" }, [el("p", { text: T.sentImages }), el("div", { cls: "nav" }, [
         el("a", { cls: "btn btn-line", href: "https://wa.me/" + C.whatsapp + "?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener noreferrer", text: T.openAgain }),
         el("button", { type: "button", cls: "link", text: T.copy, on: { click: function () { copy(text, area, spare); } } })])]), spare,
-      el("div", { cls: "sent-more" }, [el("button", { type: "button", cls: "btn btn-sun btn-lg", text: T.newOrder, on: { click: wipe } })]));
+      el("div", { cls: "sent-more" }, [el("button", { type: "button", cls: "link", text: T.newOrder, on: { click: wipe } })]));
     $("nav").hidden = true; $("draft").hidden = true; $("prog").hidden = true;
     slide(box, 1); reveal(); title.focus({ preventScroll: true });
   }
@@ -365,9 +415,9 @@
   /* ---------- المسح والتنبيه ---------- */
   function wipe() {
     if (busy) return;
-    var old = { data: data, step: step }, wasSent = sent;
-    data = {}; orderId = ""; step = 0; sent = false; fromReview = false; save(); render(-1, true);
-    if (!wasSent) toast(T.draftCleared, function () { if (closed) return; data = old.data; step = old.step; render(1, true); save(); });
+    var old = { data: data, step: step, pics: pics }, wasSent = sent;
+    data = {}; pics = []; orderId = ""; step = 0; sent = false; fromReview = false; save(); render(-1, true);
+    if (!wasSent) toast(T.draftCleared, function () { if (closed) return; data = old.data; pics = old.pics; step = old.step; render(1, true); save(); });
   }
   var toastTimer = 0;
   function toast(msg, undo) {
@@ -418,6 +468,14 @@
   $("clear").addEventListener("click", wipe);
   addEventListener("pagehide", function () { if (!sent) save(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) tick(); else if (!sent) save(); });
+
+  /* معرض الأعمال: يظهر فقط إذا الإعلامي أضاف عمل. كل عمل له اسم وصورة */
+  fetch("https://firestore.googleapis.com/v1/" + BASE + "/works?pageSize=9&orderBy=createdAt%20desc&key=" + C.firebase.apiKey).then(function (r) { return r.ok ? r.json() : {}; }).then(function (r) {
+    var a = (r.documents || []).map(function (d) { return { t: d.fields.title.stringValue, d: d.fields.data.stringValue }; }).filter(function (w) { return /^data:image\/jpeg;base64,/.test(w.d); });
+    if (!a.length) return;
+    $("works-list").replaceChildren.apply($("works-list"), a.map(function (w) { return el("li", {}, [el("img", { src: w.d, alt: w.t }), el("p", { text: w.t })]); }));
+    $("works").hidden = false;
+  }).catch(function () { /* المعرض إضافة، والصفحة تكمل بدونه */ });
 
   var restored = load();
   render(0, false);

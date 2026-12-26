@@ -219,6 +219,23 @@ a.btn-line{color:var(--bark)}
 .sent-more{display:flex;flex-wrap:wrap;gap:0 1.5rem}
 .ticket{display:none}
 
+.ups{margin-block-start:1rem;font-weight:700}.ups .btn{margin-block-start:.6rem}
+.pics{display:flex;flex-wrap:wrap;gap:.75rem;margin-block:.5rem}
+.pics:empty{display:none}
+.pics li{position:relative}
+.pics img{width:92px;height:92px;object-fit:cover;border:2px solid var(--bark);border-radius:12px}
+.pics button{position:absolute;inset-block-start:-10px;inset-inline-end:-10px;width:44px;height:44px;border:0;background:none;cursor:pointer}
+.pics button::before{content:"×";display:grid;place-items:center;width:28px;height:28px;margin:auto;border-radius:50%;background:var(--bark);color:var(--white);font-size:1.3rem;line-height:1}
+.pic-add{position:relative;display:flex;align-items:center;justify-content:center;min-height:56px;border:2px dashed #987478;border-radius:12px;font-weight:700;cursor:pointer}
+.pic-add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pic-add:focus-within{outline:3px solid var(--sun);outline-offset:2px}
+
+/* معرض الأعمال */
+.works{padding-block:0 clamp(4rem,9vw,7rem)}
+.works-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:1.5rem;margin-block-start:1.75rem}
+.works-list img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff0d6;border-radius:14px}
+.works-list p{margin-block-start:.6rem;font-weight:700;overflow-wrap:anywhere}
+
 /* التذييل على أبيض، مثل خلفية الشعار الأصلية */
 .foot{position:relative;background:var(--white);padding-block:2.5rem max(2.5rem,env(safe-area-inset-bottom))}
 .foot .wrap{display:grid;gap:1rem;justify-items:start}

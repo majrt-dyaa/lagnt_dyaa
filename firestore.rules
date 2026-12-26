@@ -16,7 +16,8 @@ service cloud.firestore {
       return !(k in d) || text(d, k, max);
     }
     function validOrder(d) {
-      return d.keys().hasOnly(['service', 'committee', 'leader', 'phone', 'work', 'logoText', 'style', 'colors', 'adText', 'place', 'needBy', 'link', 'notes', 'status', 'createdAt'])
+      return d.keys().hasOnly(['service', 'committee', 'leader', 'phone', 'work', 'logoText', 'style', 'colors', 'adText', 'place', 'needBy', 'link', 'notes', 'status', 'createdAt', 'photos'])
+        && (!('photos' in d) || (d.photos is int && d.photos >= 1 && d.photos <= 3))
         && d['service'] in ['logo', 'identity', 'ad']
         && text(d, 'committee', 160) && text(d, 'leader', 160)
         && d.phone is string && d.phone.matches('^9665[0-9]{8}$')
@@ -42,6 +43,54 @@ service cloud.firestore {
       allow update: if owner()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['new', 'doing', 'done'];
+    }
+
+    function order(id) {
+      return get(/databases/$(database)/documents/orders/$(id)).data;
+    }
+
+    // حالة الطلب لرئيس اللجنة. ما يفتحها إلا اللي معه الرقم الكامل (20 خانة)، وما فيها أي بيانات شخصية
+    match /track/{id} {
+      allow get: if true;
+      allow list, delete: if owner();
+      allow create, update: if owner() && request.resource.data.keys().hasOnly(['status']) && request.resource.data.status in ['new', 'doing', 'done'];
+      allow create: if open() && request.resource.data.keys().hasOnly(['status']) && request.resource.data.status == 'new'
+        && !exists(/databases/$(database)/documents/orders/$(id)) && existsAfter(/databases/$(database)/documents/orders/$(id));
+    }
+
+    // صور الطلب: 3 كحد أقصى، وخلال ساعة من إرسال الطلب، وما يشوفها إلا صاحب الموقع
+    match /photos/{pid} {
+      allow read, delete: if owner();
+      allow create: if pid.matches('^[A-Z0-9]{20}_[1-3]$')
+        && request.resource.data.keys().hasOnly(['data'])
+        && request.resource.data.data is string && request.resource.data.data.size() <= 400000
+        && request.resource.data.data[0:23] == 'data:image/jpeg;base64,'
+        && int(pid.split('_')[1]) <= order(pid.split('_')[0]).photos
+        && request.time < order(pid.split('_')[0]).createdAt + duration.value(1, 'h');
+    }
+
+    // طلبات التعديل: بعد التسليم فقط، و5 كحد أقصى لكل طلب
+    match /edits/{eid} {
+      allow get: if true;
+      allow list, delete: if owner();
+      allow create: if eid.matches('^[A-Z0-9]{20}_[1-5]$')
+        && request.resource.data.keys().hasOnly(['text', 'createdAt'])
+        && text(request.resource.data, 'text', 1200) && request.resource.data.createdAt == request.time
+        && order(eid.split('_')[0]).status == 'done';
+    }
+
+    // ملاحظات الإعلامي الخاصة
+    match /notes/{id} {
+      allow read, delete: if owner();
+      allow create, update: if owner() && request.resource.data.keys().hasOnly(['text']) && text(request.resource.data, 'text', 2000);
+    }
+
+    // معرض الأعمال: الكل يشوفه، وما يضيف ويحذف إلا صاحب الموقع
+    match /works/{id} {
+      allow read: if true;
+      allow delete: if owner();
+      allow create: if owner() && request.resource.data.keys().hasOnly(['title', 'data', 'createdAt'])
+        && text(request.resource.data, 'title', 160) && text(request.resource.data, 'data', 300000);
     }
   }
 }

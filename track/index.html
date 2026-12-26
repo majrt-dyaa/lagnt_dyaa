@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src data:; connect-src https://firestore.googleapis.com https://docs.google.com; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1d0c14">
+<title>متابعة الطلب | مبيت حايل</title>
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="stylesheet" href="../assets/fonts/display.css">
+<link rel="stylesheet" href="../assets/fonts/sans.css">
+<link rel="stylesheet" href="../assets/fonts/sans-bold.css">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/orders.css">
+<script src="../js/config.js" defer></script>
+<script src="../js/notify.js" defer></script>
+<script src="../js/track.js" defer></script>
+</head>
+<body class="desk">
+<header class="desk-top">
+  <div class="wrap">
+    <div class="desk-bar"><a href="../" class="desk-logo"><img src="../assets/logo.webp" width="640" height="327" alt="مبيت حايل 1448، صفحة الموقع"></a></div>
+    <h1 data-t="title"></h1>
+  </div>
+  <svg viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path fill="#7a3228" d="M0 201V92c240-66 460-40 700 6s500 40 740-44v147z"/><path fill="#a0442d" d="M0 201v-55c280-46 560-30 820 2s420 22 620-26v79z"/><path fill="#fff" d="M0 201v-15c320-30 640-20 900-4s380 8 540-14v33z"/></svg>
+</header>
+<main class="wrap track">
+  <p class="say" id="say" role="status"></p><button type="button" class="btn btn-line" id="again" data-t="again" hidden></button>
+  <section id="order" hidden>
+    <p class="muted" data-t="number"></p><p class="code" id="code"></p>
+    <p class="now" id="now" role="status"></p>
+    <ol class="path" id="path"></ol>
+    <form id="ask" novalidate hidden>
+      <h2 data-t="editTitle"></h2>
+      <div class="field"><label class="label" for="edit" data-t="editLabel"></label><p class="hint" id="edit-hint" data-t="editHint"></p><textarea class="control" id="edit" rows="4" aria-describedby="edit-hint edit-err"></textarea><p class="err" id="edit-err" role="alert" hidden></p></div>
+      <button class="btn btn-sun btn-lg" id="send" data-t="send"></button>
+    </form>
+    <p class="edit-ok" id="edit-ok" role="status"></p>
+    <div id="edits" hidden><h2 data-t="editsTitle"></h2><ol class="edits" id="edits-list"></ol></div>
+  </section>
+  <section class="mine" id="mine" hidden><h2 data-t="mineTitle"></h2><ul id="mine-list"></ul></section>
+  <p class="track-end"><a class="btn btn-line" id="wa" target="_blank" rel="noopener noreferrer" data-t="whatsapp"></a><a class="btn btn-line" href="../#order" data-t="home"></a></p>
+</main>
+</body>
+</html>

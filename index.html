@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src data:; connect-src https://firestore.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src data:; connect-src https://firestore.googleapis.com https://docs.google.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- نصوص المعاينة اللي تظهر عند إرسال الرابط في واتساب -->
 <title>اطلب تصميم لجنتك | مبيت حايل</title>
@@ -29,6 +29,8 @@
 <link rel="stylesheet" href="css/style.css">
 <script src="js/config.js" defer></script>
 <script src="js/scene.js" defer></script>
+<script src="js/photo.js" defer></script>
+<script src="js/notify.js" defer></script>
 <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -127,6 +129,10 @@
   </div>
 </section>
 
+<section class="works" id="works" aria-labelledby="works-title" hidden>
+  <div class="wrap"><h2 id="works-title" data-t="worksTitle"></h2><ul class="works-list" id="works-list"></ul></div>
+</section>
+
 <section class="how" id="how" aria-labelledby="how-title">
   <div class="wrap">
     <h2 id="how-title" data-t="howTitle"></h2>
@@ -184,6 +190,7 @@
     <div>
       <p data-t="footer"></p>
       <a id="foot-wa" target="_blank" rel="noopener noreferrer" data-t="footerWhatsapp"></a>
+      <a href="track/" data-t="footerTrack"></a>
       <a href="#top" data-t="footerTop"></a>
     </div>
   </div>
