@@ -32,9 +32,9 @@ service cloud.firestore {
         && d.createdAt == request.time;
     }
 
-    // آخر موعد: 30 ديسمبر 2026 الساعة 12 ليلًا بتوقيت الرياض. إذا غيرته في js/config.js غيره هنا بعد
+    // آخر موعد: 5 يناير 2027 الساعة 12 ليلًا بتوقيت الرياض. إذا غيرته في js/config.js غيره هنا بعد
     function open() {
-      return request.time < timestamp.date(2026, 12, 30) + duration.time(21, 0, 0, 0);
+      return request.time < timestamp.date(2027, 1, 5) + duration.time(21, 0, 0, 0);
     }
 
     match /orders/{id} {
